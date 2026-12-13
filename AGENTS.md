@@ -1,6 +1,14 @@
 # cli/ — the `tfc` app (`@tfc/cli`)
 
-Human docs — [cli/README.md](README.md), [docs/tfc-app.md](../docs/tfc-app.md); plan — `docs/plans/pack-cli.md`.
+## Repository context
+
+This repository is mounted at `cli/` in the
+[tfc-plans composition](https://github.com/Jason1258t/tfc-plans).
+Read its [AGENTS.md](https://github.com/Jason1258t/tfc-plans/blob/main/AGENTS.md) for shared workflow and language rules.
+Run dependency installation and integration checks from that composition's root, never from this package.
+Commit package changes here first; after they reach this repository's `origin/main`, update the composition's gitlink.
+
+Human docs — [cli/README.md](README.md), [docs/tfc-app.md](https://github.com/Jason1258t/tfc-plans/blob/main/docs/tfc-app.md); plan — `docs/plans/pack-cli.md`.
 
 - Players run it as one file: `npm run tfc:dist` (`scripts/tfc-dist.mjs`) bundles `tfc.mjs` with esbuild and checks
   that only `cli/`, `@tfc/pack-server` helpers, the listed `@tfc/core` modules and `fflate` got in. A new import from
