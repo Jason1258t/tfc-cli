@@ -1,6 +1,7 @@
 
 node_modules/
 .cache/
+dist-tfc/
 .DS_Store
 .env
 .env.local

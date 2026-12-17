@@ -1,23 +1,48 @@
 # cli/ — the `tfc` app (`@tfc/cli`)
 
-## Repository context
+This repository is self-contained: build, checks and packaging run from a plain clone, without the
+[tfc-plans](https://github.com/Jason1258t/tfc-plans) composition. Human docs — [README.md](README.md),
+[docs/tfc-app.md](https://github.com/Jason1258t/tfc-plans/blob/main/docs/tfc-app.md); plan —
+`docs/plans/pack-cli.md`.
 
-This repository is mounted at `cli/` in the
-[tfc-plans composition](https://github.com/Jason1258t/tfc-plans).
-Read its [AGENTS.md](https://github.com/Jason1258t/tfc-plans/blob/main/AGENTS.md) for shared workflow and language rules.
-Run dependency installation and integration checks from that composition's root, never from this package.
-Commit package changes here first; after they reach this repository's `origin/main`, update the composition's gitlink.
+## Setup and commands
 
-Human docs — [cli/README.md](README.md), [docs/tfc-app.md](https://github.com/Jason1258t/tfc-plans/blob/main/docs/tfc-app.md); plan — `docs/plans/pack-cli.md`.
+```bash
+npm ci            # dev tooling (esbuild, postject, prettier); @tfc/* are optional peers, not installed
+npm run deps      # vendor pinned sources into .cache/ + symlink into node_modules (network only on first run)
+npm run build     # deps + dist: esbuild bundle + Node SEA binaries + tfc.tgz into dist-tfc/
+npm run check     # syntax, prettier, pin verification, control build, smoke, npm pack --dry-run
+npm run bump -- patch|minor|major   # release version in package.json (no git tag)
+npm run tfc -- <command>            # run from sources (Node 24+: .ts in vendored @tfc/core needs strip-types)
+```
 
-- Players run it as one file: `npm run tfc:dist` (`scripts/tfc-dist.mjs`) bundles `tfc.mjs` with esbuild and checks
-  that only `cli/`, `@tfc/pack-server` helpers, the listed `@tfc/core` modules and `fflate` got in. A new import from
-  core or pack-server — add it to that allowlist and to `buildVersion` there.
-- Other packages — `@tfc/core/<module>`, `@tfc/pack-server/<module>` (declared in `package.json`); never
-  `../server/…` or `../scripts/…`. `tfc build` loads `@tfc/scripts/pack` by a path in a variable on purpose: builders
-  must not get into the players' file.
-- Config and agent key — `lib/config.mjs` (`~/.config/tfc/config.json`, `%APPDATA%\tfc\config.json`); scripts take it
-  as `@tfc/cli/config`.
-- Output and messages are Russian; the app runs on Windows, macOS and Linux — paths via `node:path`, no shell.
-- Version: before a `tfc:dist` for the site bump `cli/package.json` once per release — `npm run tfc:bump -- patch|minor|major`
-  (rule — docs/tfc-app.md «Версии tfc»); the build number grows by itself. `tfc:dist` refuses an unbumped release.
+Never commit `node_modules/`, `.cache/` or `dist-tfc/`.
+
+## Versioning
+
+`release` lives in `package.json` (`npm run bump`); the build number and the commit label are derived by
+`scripts/tfc-dist.mjs`. Before a player-facing release, bump once — rule: docs/tfc-app.md «Версии tfc».
+`scripts/tfc-dist.mjs` only _warns_ when the published site version is ahead: standalone builds never update the
+site.
+
+## Distribution allowlist
+
+`scripts/tfc-dist.mjs` bundles `tfc.mjs` and enforces an allowlist on esbuild's metafile: the program itself
+(`tfc.mjs`, `lib/`), the vendored `@tfc/core` / `@tfc/pack-server` modules it imports, their shared dep
+`@jason1258t/mc-structure-tools`, and `fflate`. Anything else (site scripts, other packages) fails the build. A
+new import from `@tfc/*` — extend the allowlist deliberately.
+
+## Dependency pins
+
+`@tfc/core` and `@tfc/pack-server` are not on npm. They are vendored from archives pinned in
+`scripts/dep-pins.json` (repo, commit sha, sha256 — the single source of truth). Updating a pin = an explicit
+commit of that file; `npm run deps` re-downloads and re-verifies. `npm ci` wipes the `node_modules` symlinks —
+`npm run deps` (or `check`/`build`, which run it) recreates them.
+
+## Composition
+
+The package is also mounted as the `cli/` submodule of tfc-plans; its integration CI is
+`component.yml` (kept in `.github/workflows/ci.yml`). The site build for players is produced by the composition
+before host publication (#897); when the composition bumps the cli gitlink it regenerates its root lockfile
+(this package's manifest uses optional peerDependencies for `@tfc/*`). Agents' shared workflow rules:
+[tfc-plans AGENTS.md](https://github.com/Jason1258t/tfc-plans/blob/main/AGENTS.md).

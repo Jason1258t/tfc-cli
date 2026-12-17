@@ -1166,8 +1166,8 @@ async function cmdRender(v, args) {
     if (typeof renderCli !== 'function') throw new Error('в установленном генераторе нет команды renderCli');
   } catch (e) {
     throw new Error(
-      'не удалось загрузить генератор иконок. Установите зависимости проекта через npm ci в корне tfc-plans ' +
-        'и задайте TFC_SCRIPTS_DIR — полный путь к его папке scripts (репозиторий tfc-scripts). ' +
+      'не удалось загрузить генератор иконок. Склонируйте репозиторий tfc-scripts и задайте TFC_SCRIPTS_DIR — ' +
+        'полный путь к его папке (в ней mcp/render.mjs). ' +
         e.message,
     );
   }
@@ -1772,7 +1772,9 @@ async function main(argv) {
   }
   if (values.version || cmd === 'version') {
     console.log(
-      BUILD ? `tfc ${versionLabel(BUILD, { full: true })}` : 'tfc из исходников (node cli/tfc.mjs) — версия не задана',
+      BUILD
+        ? `tfc ${versionLabel(BUILD, { full: true })}`
+        : 'tfc из исходников — версия не задана (её вписывает сборка npm run build)',
     );
     const hint = await checkUpdate({ force: true });
     if (hint) console.log(hint);

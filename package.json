@@ -10,9 +10,40 @@
   "exports": {
     "./*": "./lib/*.mjs"
   },
+  "files": [
+    "tfc.mjs",
+    "lib",
+    "install",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "deps": "node scripts/deps.mjs",
+    "build": "node scripts/deps.mjs && node scripts/tfc-dist.mjs",
+    "check": "node scripts/check.mjs",
+    "bump": "npm version --no-git-tag-version",
+    "tfc": "node tfc.mjs"
+  },
   "dependencies": {
-    "@tfc/core": "0.1.0",
-    "@tfc/pack-server": "1.1.2",
     "fflate": "^0.8.3"
+  },
+  "peerDependencies": {
+    "@tfc/core": "0.1.0",
+    "@tfc/pack-server": "1.1.2"
+  },
+  "peerDependenciesMeta": {
+    "@tfc/core": {
+      "optional": true
+    },
+    "@tfc/pack-server": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6",
+    "prettier": "^3.9.9"
   }
 }

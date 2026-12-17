@@ -9,7 +9,24 @@ permissions:
   contents: read
 
 jobs:
+  # Интеграция с потребителями: композиция tfc-plans подставляет этот пакет и проверяет себя с ним.
+  # До обновления корневого lockfile композиции (gitlink-бамп, задача #897) job может быть красным — это
+  # известный переходный этап тандэма.
   integration:
     uses: Jason1258t/tfc-plans/.github/workflows/component.yml@main
     with:
       component-path: cli
+
+  # Автономная проверка: клон только этого репозитория, вендоринг по пинам, сборка и проверки
+  standalone:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      # Кеш .cache/ в git не входит: сначала прогрев (сеть), затем строгая сверка пинов без сети
+      - run: npm run deps
+      - run: npm run deps -- --verify
+      - run: npm run check
