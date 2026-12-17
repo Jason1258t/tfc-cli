@@ -11,6 +11,7 @@
     "./*": "./lib/*.mjs"
   },
   "dependencies": {
+    "@jason1258t/mc-instance-inspector": "0.1.0",
     "@tfc/core": "0.1.0",
     "@tfc/pack-server": "1.1.2",
     "fflate": "^0.8.3"

@@ -21,8 +21,8 @@ import {
   isDir,
   isServerDir,
   launchedElsewhere,
-} from './lib/detect.mjs';
-import { compareVersions, requiredNeoforge } from './lib/jarid.mjs';
+} from '@jason1258t/mc-instance-inspector/detect';
+import { compareVersions, requiredNeoforge } from '@jason1258t/mc-instance-inspector/jarid';
 import { bytesOf, changes, loadState, makePlan, PARTS, saveState, scopeOf } from './lib/plan.mjs';
 import { parseParts, printJobs, PUBLISH, showJob } from './lib/jobs.mjs';
 import { diffFiles, printDiff, publish } from './lib/publish.mjs';
