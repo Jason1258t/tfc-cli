@@ -343,6 +343,16 @@ async function main() {
     vfile,
     `${JSON.stringify({ ...version, node: NODE_VERSION, files: { ...keep, ...files }, npm: npmInfo }, null, 2)}\n`,
   );
+  // npm-архив самого @tfc/cli — его ставят потребители (закреплённый выпуск вместо подмодуля)
+  const [cliPack] = JSON.parse(npm(['pack', '--json', '--pack-destination', outDir], { cwd: ROOT, encoding: 'utf8' }));
+  console.log(
+    `  пакет @tfc/cli ${version.release} → ${cliPack.filename} ${mb(fs.statSync(path.join(outDir, cliPack.filename)).size)}`,
+  );
+  const sums = [...installers, ...Object.values(files).map((f) => f.file), 'version.json', 'tfc.tgz', cliPack.filename];
+  fs.writeFileSync(
+    path.join(outDir, 'SHA256SUMS'),
+    `${sums.map((f) => `${sha256(fs.readFileSync(path.join(outDir, f)))}  ${f}`).join('\n')}\n`,
+  );
 
   console.log(
     '[tfc:dist] публикацию в public/tfc/ не делал: сайт собирает композиция tfc-plans до обратной интеграции пакета',
