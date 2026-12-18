@@ -32,7 +32,6 @@ import { compareVersions } from '@tfc/core/addonVersions';
 import { extractTarGz } from './tar.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const PINS_FILE = path.join(ROOT, 'scripts', 'dep-pins.json');
 const PACKAGE_FILES = ['package.json', 'package-lock.json', 'scripts/dep-pins.json'];
 const NODE_VERSION = process.versions.node;
 const SEA_FUSE = 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2';
@@ -56,7 +55,6 @@ const { values: args } = parseArgs({
 
 const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 const mb = (n) => `${(n / 1024 / 1024).toFixed(1)} МБ`;
-const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim();
 
 /** CLI npm рядом с текущим Node: работает и на Windows, где spawn 'npm' без .cmd не находит команду */
 function npm(args, opts = {}) {
