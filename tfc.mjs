@@ -5,6 +5,7 @@
  * инструкция для игроков — cli/README.md.
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -21,8 +22,8 @@ import {
   isDir,
   isServerDir,
   launchedElsewhere,
-} from './lib/detect.mjs';
-import { compareVersions, requiredNeoforge } from './lib/jarid.mjs';
+} from '@jason1258t/mc-instance-inspector/detect';
+import { compareVersions, requiredNeoforge } from '@jason1258t/mc-instance-inspector/jarid';
 import { bytesOf, changes, loadState, makePlan, PARTS, saveState, scopeOf } from './lib/plan.mjs';
 import { parseParts, printJobs, PUBLISH, showJob } from './lib/jobs.mjs';
 import { diffFiles, printDiff, publish } from './lib/publish.mjs';
@@ -287,13 +288,23 @@ const expandPath = (dir) =>
     .replace(/^~(?=$|[\\/])/, process.env.HOME || process.env.USERPROFILE || '~')
     .replace(/\$env:(\w+)|%(\w+)%/gi, (m, a, b) => process.env[a ?? b] ?? m);
 
+// Читаем окружение в CLI, а не внутри библиотеки поиска.
+const inspectionContext = () => ({
+  home: os.homedir(),
+  platform: process.platform,
+  appData: process.env.APPDATA,
+  xdgDataHome: process.env.XDG_DATA_HOME,
+});
+
 async function cmdInit(v) {
   const cfg = loadConfig();
   if (v.launcher) return initLauncher(v, cfg);
   let dir = v.instance;
   if (!dir) {
     if (!interactive()) throw new Error('укажите папку: tfc init --instance <папка версии> (или tfc init --launcher)');
-    const found = findInstances();
+    const context = inspectionContext();
+    const minecraftDir = defaultMinecraftDir(context);
+    const found = findInstances({ ...context, minecraftDir });
     console.log(found.length ? 'Нашёл версии в лаунчерах:' : 'Версий в известных лаунчерах не нашёл.');
     const fresh = { fresh: true };
     dir = await choose(
@@ -301,7 +312,7 @@ async function cmdInit(v) {
       [...found, fresh],
       (f) =>
         f.fresh
-          ? `${bold('Поставить сборку заново')} ${dim(`для Minecraft Launcher и TLauncher — ${path.join(defaultMinecraftDir(), 'versions', DEFAULT_NAME)}`)}`
+          ? `${bold('Поставить сборку заново')} ${dim(`для Minecraft Launcher и TLauncher — ${path.join(minecraftDir, 'versions', DEFAULT_NAME)}`)}`
           : `${f.name} ${dim(`${[f.launcher, detectVersions(f.dir).loader].filter(Boolean).join(', ')} · ${f.dir}`)}`,
       { allowOther: true },
     );
@@ -376,7 +387,7 @@ async function initLauncher(v, cfg, { fresh = false } = {}) {
   const mcDir = path.resolve(
     v['mc-dir'] ??
       (update ? (existing.launcher?.mcDir ?? (versionFolder && path.dirname(parent))) : null) ??
-      defaultMinecraftDir(),
+      defaultMinecraftDir(inspectionContext()),
   );
   const versions = path.join(mcDir, 'versions');
   const inRoot = update && instance === mcDir;
@@ -1357,7 +1368,7 @@ async function adminNeoforge(a, v, [action, version]) {
   const nf = version ?? neoforgeVersion(v.loader || (await a.current())?.loader);
   if (!nf) throw new Error('какую версию собрать? tfc admin neoforge build 21.1.251');
   const file = await withSpinner(`Собираю установщик NeoForge ${nf}`, () =>
-    buildFatInstaller(nf, path.resolve(v['mc-dir'] ?? defaultMinecraftDir())),
+    buildFatInstaller(nf, path.resolve(v['mc-dir'] ?? defaultMinecraftDir(inspectionContext()))),
   );
   const sha256 = await sha256File(file);
   const { missing } = await a.post('/blobs/missing', { sha256: [sha256] });
