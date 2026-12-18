@@ -1,13 +1,5 @@
 [
   {
-    "name": "core",
-    "repo": "Jason1258t/tfc-core",
-    "sha": "c16896540aaec289e9a01117f9ea05cf5ebd01a6",
-    "version": "0.1.0",
-    "url": "https://codeload.github.com/Jason1258t/tfc-core/tar.gz/c16896540aaec289e9a01117f9ea05cf5ebd01a6",
-    "sha256": "14641a5922ef72cb27ff1a7ffcf459c089cc0a8923a4d2b30246511d3f67e945"
-  },
-  {
     "name": "pack-server",
     "repo": "Jason1258t/tfc-server",
     "sha": "c7c387a3936f242ab895240d525d7d3ebd330806",

@@ -5,13 +5,14 @@
  *
  *   npm run build [-- --only macos-arm64,win-x64] [--out dist-tfc]
  *
- * Самостоятельная версия сборщика: исходники @tfc/* берутся из вендора (npm run deps, пины — scripts/dep-pins.json),
- * подмодули композиции не нужны. Публикацию в public/ не делает: сайт собирает композиция tfc-plans до обратной
- * интеграции пакета.
+ * Самостоятельная версия сборщика: @tfc/core ставится npm'ом из GitHub Release, @tfc/pack-server вендорится по
+ * пину scripts/dep-pins.json, подмодули композиции не нужны. Публикацию в public/ не делает: сайт собирает
+ * композиция tfc-plans из закреплённого выпуска.
  *
- * Версия: дата последнего коммита программы и хеш от HEAD + пинов зависимостей, номер сборки — число коммитов HEAD
- * (растёт сам), читаемая версия — из package.json. Если программа изменилась с выложенной на сайте, а читаемая
- * версия не выросла, сборщик предупреждает (автономная сборка сайт не обновляет, ошибки нет).
+ * Версия: дата последнего коммита программы и хеш от HEAD + пинов зависимостей (package.json, package-lock.json,
+ * scripts/dep-pins.json), номер сборки — число коммитов HEAD (растёт сам), читаемая версия — из package.json. Если
+ * программа изменилась с выложенной на сайте, а читаемая версия не выросла, сборщик предупреждает (автономная
+ * сборка сайт не обновляет, ошибки нет).
  *
  * Результат — <out>/ (по умолчанию dist-tfc/, вне git): tfc-<ос>-<арх>[.exe], tfc-<ос>-<арх>.zip, tfc.tgz (пакет npm),
  * установщики install.sh и install.ps1 (из install/) и version.json. Node для других ОС скачивается с nodejs.org
@@ -32,7 +33,7 @@ import { extractTarGz } from './tar.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PINS_FILE = path.join(ROOT, 'scripts', 'dep-pins.json');
-const VENDOR_MODULES = path.join(ROOT, '.cache', 'vendor', 'node_modules');
+const PACKAGE_FILES = ['package.json', 'package-lock.json', 'scripts/dep-pins.json'];
 const NODE_VERSION = process.versions.node;
 const SEA_FUSE = 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2';
 
@@ -66,20 +67,21 @@ function npm(args, opts = {}) {
 
 /**
  * Версия — последний коммит, менявший программу (tfc.mjs, lib/), плюс хеш пинов зависимостей: пересборка без правок
- * не меняет метку, обновление пинов @tfc/* — меняет. build — число коммитов HEAD (монотонно растёт), release —
- * читаемая версия из package.json.
+ * не меняет метку, обновление @tfc/core или пина pack-server — меняет. build — число коммитов HEAD (монотонно
+ * растёт), release — читаемая версия из package.json.
  */
 function buildVersion() {
   const run = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim();
   const program = ['tfc.mjs', 'lib'];
   const [ct, head] = run('log', '-1', '--format=%ct %H', '--', ...program).split(' ');
   if (!head) throw new Error('нет истории git — сборка версии требует коммитов программы');
-  // Метка: SHA-256 от HEAD и от dep-pins.json — сборка зависит и от программы, и от закреплённых зависимостей
-  const label = sha256(Buffer.from(head + sha256(fs.readFileSync(PINS_FILE)))).slice(0, 12);
+  // Метка: SHA-256 от HEAD и от зависимостей — сборка зависит и от программы, и от закреплённых архивов
+  const pins = PACKAGE_FILES.map((f) => sha256(fs.readFileSync(path.join(ROOT, f)))).join('');
+  const label = sha256(Buffer.from(head + pins)).slice(0, 12);
   const time = Number(ct) * 1000;
   const day = new Date(time).toISOString().slice(0, 10).replaceAll('-', '.');
-  const dirty = run('status', '--porcelain', '--', ...program, 'scripts/dep-pins.json') !== '';
-  if (dirty) console.warn('[tfc:dist] есть незакоммиченные правки программы — версия помечена -dirty');
+  const dirty = run('status', '--porcelain', '--', ...program, ...PACKAGE_FILES) !== '';
+  if (dirty) console.warn('[tfc:dist] есть незакоммиченные правки программы или зависимостей — версия помечена -dirty');
   const build = Number(run('rev-list', '--count', 'HEAD'));
   const { version: release } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   if (!/^\d+\.\d+\.\d+$/.test(release)) throw new Error(`версия в package.json — «${release}», нужна вида 1.2.3`);
@@ -167,14 +169,17 @@ async function nodeBinary(target) {
 
 /**
  * Разборщики сайта (scripts/), потребители и лишние модули в файл игроков попадать не должны: tfc build — команда
- * только из проекта, её бандлер не собирает. Разрешены: сама программа (tfc.mjs, lib/), вендоренные модули
- * @tfc/core и @tfc/pack-server, которые она импортирует, их внешняя зависимость @jason1258t/mc-structure-tools
- * (общая для сайта и программы) и fflate. Всё чужое — жёсткая ошибка.
+ * только из проекта, её бандлер не собирает. Разрешены: сама программа (tfc.mjs, lib/), @tfc/core из архива
+ * релиза, вендоренный @tfc/pack-server, @jason1258t/mc-instance-inspector (detect/jarid и их ZIP-reader из
+ * mc-resources), общая зависимость @jason1258t/mc-structure-tools и fflate. Всё чужое — жёсткая ошибка.
  */
 const ALLOWED =
-  /^(?:tfc\.mjs$|lib\/|\.cache\/vendor\/@tfc\/core\/src\/(?:datapackFiles|schematicFile|schematicBlockFixes|copycatPairs|nbt|addonVersions)\.ts$|\.cache\/vendor\/@tfc\/pack-server\/lib\/(?:paths|datapacks|schematic-nbt)\.mjs$|.*node_modules\/fflate\/|.*node_modules\/@jason1258t\/mc-structure-tools\/dist\/[^/]+\.js$|<define:)/;
+  /^(?:tfc\.mjs$|lib\/|\.cache\/vendor\/@tfc\/pack-server\/lib\/|node_modules\/@tfc\/core\/dist\/[^/]+\.js$|node_modules\/fflate\/|node_modules\/@jason1258t\/mc-structure-tools\/dist\/[^/]+\.js$|node_modules\/@jason1258t\/mc-instance-inspector\/src\/(?:detect|jarid)\.mjs$|<define:)/;
+// Корневой экспорт mc-resources обходит весь API: в метафайле остаются все модули графа, но в вывод попадает
+// только ZIP-reader (zip.mjs); остальные — лишь входы, которых esbuild не включил в бандл.
+const ZIP_GRAPH = /^node_modules\/@jason1258t\/mc-resources\/dist\/(?:atlas|core|index|layers|models|zip)\.mjs$/;
 
-/** Наименьший Node для пакета npm: в нём нужны встроенные fetch и parseArgs, файлы .ts сборщик уже убрал */
+/** Наименьший Node для пакета npm: в нём нужны встроенные fetch и parseArgs */
 const NPM_NODE = 20;
 
 async function bundle(work, version, { npm = false } = {}) {
@@ -188,12 +193,20 @@ async function bundle(work, version, { npm = false } = {}) {
     format: npm ? 'esm' : 'cjs', // SEA в Node 24 запускает только CommonJS
     target: `node${npm ? NPM_NODE : NODE_VERSION.split('.')[0]}`,
     define: { __TFC_BUILD__: JSON.stringify(npm ? { ...version, channel: 'npm' } : version) },
-    nodePaths: [VENDOR_MODULES], // вендор: @tfc/* и их внешние зависимости (npm run deps)
     metafile: true,
     logLevel: 'warning',
     legalComments: 'none',
   });
-  const foreign = Object.keys(res.metafile.inputs).filter((f) => !ALLOWED.test(f));
+  const emitted = new Set(
+    Object.values(res.metafile.outputs).flatMap(({ inputs }) =>
+      Object.entries(inputs)
+        .filter(([, info]) => info.bytesInOutput > 0)
+        .map(([file]) => file),
+    ),
+  );
+  const foreign = Object.keys(res.metafile.inputs).filter(
+    (f) => !(ZIP_GRAPH.test(f) && (f.endsWith('/zip.mjs') || !emitted.has(f))) && !ALLOWED.test(f),
+  );
   if (foreign.length) throw new Error(`в сборку попали лишние файлы: ${foreign.join(', ')}`);
   return outfile;
 }
@@ -285,8 +298,11 @@ function zipOne(file, name) {
 async function main() {
   const targets = args.only ? args.only.split(',') : Object.keys(TARGETS);
   for (const t of targets) if (!TARGETS[t]) throw new Error(`нет цели ${t}; есть: ${Object.keys(TARGETS).join(', ')}`);
-  if (!fs.existsSync(path.join(VENDOR_MODULES, '@jason1258t')))
-    throw new Error('нет вендора зависимостей — сначала npm run deps');
+  if (
+    !fs.existsSync(path.join(ROOT, 'node_modules', '@tfc', 'core')) ||
+    !fs.existsSync(path.join(ROOT, 'node_modules', '@tfc', 'pack-server'))
+  )
+    throw new Error('нет зависимостей — сначала npm ci && npm run deps');
   const outDir = path.resolve(ROOT, args.out);
   const work = path.join(ROOT, '.cache', 'tfc-dist');
   fs.mkdirSync(outDir, { recursive: true });

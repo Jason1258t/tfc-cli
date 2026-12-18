@@ -84,8 +84,8 @@ step('deps --verify', () => run(process.execPath, ['scripts/deps.mjs', '--verify
 // 4. Контрольная сборка текущей платформы во временную папку .cache (нужны ссылки на вендор)
 step(`сборка ${currentTarget ?? '—'}`, () => {
   if (!currentTarget) throw new Error('платформа без сборочной цели — контрольная сборка пропущена');
-  // npm ci стирает ссылки на вендор вместе с node_modules — восстановим их перед сборкой (идемпотентно)
-  if (!fs.existsSync(path.join(ROOT, 'node_modules', '@tfc', 'core')))
+  // npm ci стирает ссылку на вендор вместе с node_modules — восстановим её перед сборкой (идемпотентно)
+  if (!fs.existsSync(path.join(ROOT, 'node_modules', '@tfc', 'pack-server')))
     run(process.execPath, ['scripts/deps.mjs'], { stdio: 'pipe' });
   const out = path.join(ROOT, '.cache', 'check-dist');
   fs.rmSync(out, { recursive: true, force: true });
