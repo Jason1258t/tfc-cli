@@ -6,8 +6,8 @@
  *   npm run build [-- --only macos-arm64,win-x64] [--out dist-tfc]
  *
  * Самостоятельная версия сборщика: @tfc/core ставится npm'ом из GitHub Release, @tfc/pack-server вендорится по
- * пину scripts/dep-pins.json, подмодули композиции не нужны. Публикацию в public/ не делает: сайт собирает
- * композиция tfc-plans из закреплённого выпуска.
+ * пину scripts/dep-pins.json, подмодули композиции не нужны. Публикацию в public/ не делает: файлы остаются в
+ * dist-tfc/, а опубликованные файлы сайт раздаёт из /tfc/.
  *
  * Версия: дата последнего коммита программы и хеш от HEAD + пинов зависимостей (package.json, package-lock.json,
  * scripts/dep-pins.json), номер сборки — число коммитов HEAD (растёт сам), читаемая версия — из package.json. Если
@@ -48,7 +48,7 @@ const { values: args } = parseArgs({
   options: {
     only: { type: 'string' },
     out: { type: 'string', default: 'dist-tfc' },
-    // Публикация теперь всегда на стороне композиции tfc-plans; флаг оставлен для совместимости вызовов
+    // Публикация на сайт — отдельный шаг; флаг оставлен для совместимости вызовов
     'no-public': { type: 'boolean' },
   },
 });
@@ -310,7 +310,7 @@ async function main() {
   console.log(`[tfc:dist] tfc ${version.release} (сборка ${version.build}, ${version.version}), Node ${NODE_VERSION}`);
   const published = await publishedVersion(path.join(outDir, 'version.json'));
   if (published) {
-    // Предупреждение, не ошибка: автономная сборка сайт не обновляет, правило версий проверит композиция
+    // Предупреждение, не ошибка: автономная сборка сайт не обновляет, правило версий проверяет публикация
     for (const p of checkRelease(version, published)) console.warn(`[tfc:dist] ${p} (сборка не для сайта — продолжаю)`);
   }
   const blob = seaBlob(work, await bundle(work, version));
@@ -341,7 +341,7 @@ async function main() {
     vfile,
     `${JSON.stringify({ ...version, node: NODE_VERSION, files: { ...keep, ...files }, npm: npmInfo }, null, 2)}\n`,
   );
-  // npm-архив самого @tfc/cli — его ставят потребители (закреплённый выпуск вместо подмодуля)
+  // npm-архив самого @tfc/cli — его ставят потребители из закреплённого выпуска
   const [cliPack] = JSON.parse(npm(['pack', '--json', '--pack-destination', outDir], { cwd: ROOT, encoding: 'utf8' }));
   console.log(
     `  пакет @tfc/cli ${version.release} → ${cliPack.filename} ${mb(fs.statSync(path.join(outDir, cliPack.filename)).size)}`,
@@ -353,7 +353,7 @@ async function main() {
   );
 
   console.log(
-    '[tfc:dist] публикацию в public/tfc/ не делал: сайт собирает композиция tfc-plans до обратной интеграции пакета',
+    '[tfc:dist] публикацию в public/tfc/ не делал: файлы лежат в dist-tfc/, публикация на сайт — отдельный шаг',
   );
 }
 

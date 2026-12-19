@@ -9,14 +9,6 @@ permissions:
   contents: read
 
 jobs:
-  # Интеграция с потребителями: композиция tfc-plans подставляет этот пакет и проверяет себя с ним.
-  # До обновления корневого lockfile композиции (gitlink-бамп, задача #897) job может быть красным — это
-  # известный переходный этап тандэма.
-  integration:
-    uses: Jason1258t/tfc-plans/.github/workflows/component.yml@main
-    with:
-      component-path: cli
-
   # Автономная проверка: клон только этого репозитория, вендоринг по пинам, сборка и проверки
   standalone:
     runs-on: ubuntu-latest

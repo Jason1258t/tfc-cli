@@ -1,4 +1,4 @@
-# cli/ — the `tfc` app (`@tfc/cli`)
+# tfc-cli — the `tfc` app (`@tfc/cli`)
 
 This repository is self-contained: build, checks and packaging run from a plain clone, without the
 [tfc-plans](https://github.com/Jason1258t/tfc-plans) composition. Human docs — [README.md](README.md),
@@ -56,11 +56,10 @@ sha256), and `npm run deps` downloads, verifies and vendors it into `.cache/vend
 pin = an explicit commit; `npm ci` wipes the `node_modules` symlink — `npm run deps` (or `check`/`build`, which run
 it) recreates it.
 
-## Release and composition
+## Release and consumers
 
 A release is a GitHub Release in this repository tagged `<version>` (see the shared release rules): player
 artifacts (four OS zips, `tfc.tgz`, installers, `version.json`, `SHA256SUMS`) plus the npm package tarball
-`tfc-cli-<version>.tgz` used by consumers. The site composition `tfc-plans` still mounts this package as the `cli/`
-submodule until its consumers switch to the pinned release (tracked as #898); its integration CI is
-`component.yml` in `.github/workflows/ci.yml`. Agents' shared workflow rules:
-[tfc-plans AGENTS.md](https://github.com/Jason1258t/tfc-plans/blob/main/AGENTS.md).
+`tfc-cli-<version>.tgz` used by consumers. The site composition `tfc-plans` installs the pinned tarball; it does not
+mount a `cli/` submodule. CI here is standalone — consumer checks run in the consumer's own CI. Agents' shared
+workflow rules: [tfc-plans AGENTS.md](https://github.com/Jason1258t/tfc-plans/blob/main/AGENTS.md).

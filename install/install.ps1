@@ -2,7 +2,7 @@
 #   irm https://tfc-plans-fd2c.web.app/tfc/install.ps1 | iex
 # Скачивает tfc.exe с сайта во временную папку, сверяет контрольную сумму и запускает `tfc install`:
 # тот ставит себя в %LOCALAPPDATA%\Programs\tfc и добавляет папку в PATH пользователя (без прав администратора).
-# Копию этого файла сайт раздаёт из public/tfc/ (кладёт npm run tfc:dist).
+# Копию этого файла сайт раздаёт из /tfc/; публикация на Hosting — отдельный шаг.
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue' # полоса Invoke-WebRequest в PowerShell 5 замедляет загрузку в разы

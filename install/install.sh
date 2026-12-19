@@ -3,7 +3,7 @@
 #   curl -fsSL https://tfc-plans-fd2c.web.app/tfc/install.sh | sh
 # Скачивает tfc своей системы с сайта во временную папку, сверяет контрольную сумму и запускает `tfc install`:
 # тот ставит себя в ~/.local/bin и, если этой папки нет в PATH, дописывает её в настройки оболочки (~/.zshrc и т. п.).
-# Копию этого файла сайт раздаёт из public/tfc/ (кладёт npm run tfc:dist).
+# Копию этого файла сайт раздаёт из /tfc/; публикация на Hosting — отдельный шаг.
 set -eu
 
 SITE="${TFC_SITE:-https://tfc-plans-fd2c.web.app}"

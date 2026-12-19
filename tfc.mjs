@@ -2,7 +2,7 @@
 /**
  * tfc — программа «TFC Studio» для ПК: сверяет папку игры со сборкой на сервере и сайтом, докачивает моды, аддоны,
  * конфиги, скрипты KubeJS, ресурспаки, датапаки и схемы (tfc pull); хосту — заливает сборку и собирает данные сайта. План — docs/plans/pack-cli.md,
- * инструкция для игроков — cli/README.md.
+ * инструкция для игроков — README.md.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -359,7 +359,7 @@ async function cmdInit(v) {
 }
 
 /**
- * tfc init --launcher: своя версия в .minecraft/versions (официальный лаунчер и TLauncher; cli/lib/vanilla.mjs),
+ * tfc init --launcher: своя версия в .minecraft/versions (официальный лаунчер и TLauncher; lib/vanilla.mjs),
  * профиль tfc на её папку, pull
  */
 async function initLauncher(v, cfg, { fresh = false } = {}) {
@@ -1141,12 +1141,14 @@ async function gameVersion(a, v, ver, current, dir) {
 }
 
 async function cmdBuild(v, parts) {
-  // Разборщики живут в репозитории сайта (scripts/); в одном файле tfc для игроков их нет — это команда хоста.
-  // Импорт — по пути из переменной, чтобы сборщик (npm run tfc:dist) не тянул scripts/ в файл
-  const msg = 'сборка данных доступна только из папки проекта сайта (npm run tfc -- build)';
+  // Разборщики живут в отдельном tfc-scripts; в одном файле tfc для игроков их нет — это команда хоста.
+  // Динамический импорт не тянет разборщики в сборку (npm run build)
+  const msg = 'сборка данных доступна из исходников с TFC_SCRIPTS_DIR — укажите папку tfc-scripts';
   if (BUILD) throw new Error(msg);
   const profile = currentProfile(loadConfig(), v.profile);
-  const packModule = '@tfc/scripts/pack';
+  const packModule = process.env.TFC_SCRIPTS_DIR
+    ? pathToFileURL(path.resolve(process.env.TFC_SCRIPTS_DIR, 'pack.mjs')).href
+    : '@tfc/scripts/pack';
   let runPack;
   try {
     ({ runPack } = await import(packModule));
