@@ -5,12 +5,12 @@
  *
  *   npm run build [-- --only macos-arm64,win-x64] [--out dist-tfc]
  *
- * Самостоятельная версия сборщика: @tfc/core ставится npm'ом из GitHub Release, @tfc/pack-server вендорится по
- * пину scripts/dep-pins.json, подмодули композиции не нужны. Публикацию в public/ не делает: файлы остаются в
+ * Самостоятельная версия сборщика: @tfc/core и @tfc/pack-server ставятся npm'ом из GitHub Release,
+ * подмодули композиции не нужны. Публикацию в public/ не делает: файлы остаются в
  * dist-tfc/, а опубликованные файлы сайт раздаёт из /tfc/.
  *
- * Версия: дата последнего коммита программы и хеш от HEAD + пинов зависимостей (package.json, package-lock.json,
- * scripts/dep-pins.json), номер сборки — число коммитов HEAD (растёт сам), читаемая версия — из package.json. Если
+ * Версия: дата последнего коммита программы и хеш от HEAD + пинов зависимостей (package.json, package-lock.json),
+ * номер сборки — число коммитов HEAD (растёт сам), читаемая версия — из package.json. Если
  * программа изменилась с выложенной на сайте, а читаемая версия не выросла, сборщик предупреждает (автономная
  * сборка сайт не обновляет, ошибки нет).
  *
@@ -32,7 +32,7 @@ import { compareVersions } from '@tfc/core/addonVersions';
 import { extractTarGz } from './tar.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const PACKAGE_FILES = ['package.json', 'package-lock.json', 'scripts/dep-pins.json'];
+const PACKAGE_FILES = ['package.json', 'package-lock.json'];
 const NODE_VERSION = process.versions.node;
 const SEA_FUSE = 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2';
 
@@ -168,11 +168,11 @@ async function nodeBinary(target) {
 /**
  * Разборщики сайта (scripts/), потребители и лишние модули в файл игроков попадать не должны: tfc build — команда
  * только из проекта, её бандлер не собирает. Разрешены: сама программа (tfc.mjs, lib/), @tfc/core из архива
- * релиза, вендоренный @tfc/pack-server, @jason1258t/mc-instance-inspector (detect/jarid и их ZIP-reader из
+ * релиза, установленный @tfc/pack-server, @jason1258t/mc-instance-inspector (detect/jarid и их ZIP-reader из
  * mc-resources), общая зависимость @jason1258t/mc-structure-tools и fflate. Всё чужое — жёсткая ошибка.
  */
 const ALLOWED =
-  /^(?:tfc\.mjs$|lib\/|\.cache\/vendor\/@tfc\/pack-server\/lib\/|node_modules\/@tfc\/core\/dist\/[^/]+\.js$|node_modules\/fflate\/|node_modules\/@jason1258t\/mc-structure-tools\/dist\/[^/]+\.js$|node_modules\/@jason1258t\/mc-instance-inspector\/src\/(?:detect|jarid)\.mjs$|<define:)/;
+  /^(?:tfc\.mjs$|lib\/|node_modules\/@tfc\/pack-server\/lib\/|node_modules\/@tfc\/core\/dist\/[^/]+\.js$|node_modules\/fflate\/|node_modules\/@jason1258t\/mc-structure-tools\/dist\/[^/]+\.js$|node_modules\/@jason1258t\/mc-instance-inspector\/src\/(?:detect|jarid)\.mjs$|<define:)/;
 // Корневой экспорт mc-resources обходит весь API: в метафайле остаются все модули графа, но в вывод попадает
 // только ZIP-reader (zip.mjs); остальные — лишь входы, которых esbuild не включил в бандл.
 const ZIP_GRAPH = /^node_modules\/@jason1258t\/mc-resources\/dist\/(?:atlas|core|index|layers|models|zip)\.mjs$/;

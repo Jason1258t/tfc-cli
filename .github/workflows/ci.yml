@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  # Автономная проверка: клон только этого репозитория, вендоринг по пинам, сборка и проверки
+  # Автономная проверка: клон только этого репозитория, установка по lockfile, сборка и проверки
   standalone:
     runs-on: ubuntu-latest
     steps:
@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      # Кеш .cache/ в git не входит: сначала прогрев (сеть), затем строгая сверка пинов без сети
-      - run: npm run deps
+      # Сверка установленных пинов и экспортов без второго скачивания.
       - run: npm run deps -- --verify
       - run: npm run check
+      - run: node scripts/consumer-smoke.mjs
