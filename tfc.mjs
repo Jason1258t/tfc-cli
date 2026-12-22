@@ -1143,7 +1143,7 @@ async function gameVersion(a, v, ver, current, dir) {
 async function cmdBuild(v, parts) {
   // Разборщики живут в отдельном tfc-scripts; в одном файле tfc для игроков их нет — это команда хоста.
   // Динамический импорт не тянет разборщики в сборку (npm run build)
-  const msg = 'сборка данных доступна из исходников с TFC_SCRIPTS_DIR — укажите папку tfc-scripts';
+  const msg = 'сборка данных доступна в полной CLI с TFC_SCRIPTS_DIR — укажите корень установленного @tfc/scripts';
   if (BUILD) throw new Error(msg);
   const profile = currentProfile(loadConfig(), v.profile);
   const packModule = process.env.TFC_SCRIPTS_DIR
@@ -1179,7 +1179,7 @@ async function cmdRender(v, args) {
     if (typeof renderCli !== 'function') throw new Error('в установленном генераторе нет команды renderCli');
   } catch (e) {
     throw new Error(
-      'не удалось загрузить генератор иконок. Склонируйте репозиторий tfc-scripts и задайте TFC_SCRIPTS_DIR — ' +
+      'не удалось загрузить генератор иконок. Установите закреплённый @tfc/scripts и задайте TFC_SCRIPTS_DIR — ' +
         'полный путь к его папке (в ней mcp/render.mjs). ' +
         e.message,
     );

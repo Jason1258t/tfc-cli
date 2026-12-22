@@ -7,19 +7,19 @@
 ## Разработка и проверка
 
 Репозиторий самодостаточен: сборка, проверки и пакет собираются из чистого клона, композиция tfc-plans
-не нужна. `@tfc/core` ставится npm'ом из архива GitHub Release (закреплён в `package.json` и `package-lock.json`),
-`@tfc/pack-server` вендорится из закреплённого архива (`scripts/dep-pins.json`):
+не нужна. `@tfc/core` и `@tfc/pack-server` ставятся npm'ом из закреплённых архивов GitHub Release
+(`package.json`, URL и integrity в `package-lock.json`):
 
 ```bash
 git clone https://github.com/Jason1258t/tfc-cli.git
 cd tfc-cli
 npm ci
-npm run deps      # вендоринг @tfc/pack-server в .cache/ (сеть — только при первом запуске)
+npm run deps      # проверка версий и экспортов установленных пакетов
 npm run build     # deps + дистрибутивы игроков в dist-tfc/
 npm run check     # синтаксис, формат, пины, контрольная сборка, смоук, npm pack
 ```
 
-Для команд `tfc build` и `tfc render` нужен генератор из отдельного клона tfc-scripts — путь к его папке
+Для команд `tfc build` и `tfc render` нужен установленный отдельно `@tfc/scripts` — путь к корню пакета
 задаётся переменной `TFC_SCRIPTS_DIR` (см. «Установить», пункт 4). Правила агентов — [AGENTS.md](AGENTS.md) и
 [общие инструкции](https://github.com/Jason1258t/tfc-plans/blob/main/AGENTS.md).
 
@@ -86,16 +86,15 @@ tfc-plans:
 ```bash
 git clone https://github.com/Jason1258t/tfc-cli.git
 cd tfc-cli
-npm ci && npm run deps   # @tfc/core из GitHub Release + вендоринг @tfc/pack-server в .cache/
+npm ci && npm run deps   # пакеты из GitHub Release, без вендоринга и симлинков
 npm run build -- --only linux-x64   # dist-tfc/tfc-linux-x64 — готовый бинарник; без --only — все 4 ОС
 npm run check            # синтаксис, формат, пины, контрольная сборка, смоук, npm pack
 npm run tfc -- init      # запуск из исходников (Node 24+)
 ```
 
-Закреплено: `@tfc/core` 0.1.0 — архив GitHub Release в `package.json`, его целостность — в `package-lock.json`;
-`@tfc/pack-server` 1.1.2 — конкретный коммит и SHA-256 в `scripts/dep-pins.json`, этот файл — единственный
-источник пина, обновление пина — явный коммит. Командам `tfc build`/`tfc render` нужен генератор иконок: отдельный
-клон tfc-scripts, путь к его папке — переменная `TFC_SCRIPTS_DIR` (в файл игроков генератор не входит).
+Закреплено: `@tfc/core` 0.1.2 и `@tfc/pack-server` 1.1.3 — архивы GitHub Release в `package.json`,
+их целостность — в `package-lock.json`; обновление пинов — явный коммит. Командам `tfc build`/`tfc render` нужен генератор иконок: отдельный
+установленный пакет `@tfc/scripts`, путь к его корню — переменная `TFC_SCRIPTS_DIR` (в файл игроков генератор не входит).
 
 Выпуск и переход. Выпуск пакета — GitHub Release с тегом `<версия>`: архивы для четырёх ОС, `tfc.tgz`, установщики,
 `version.json`, `SHA256SUMS` и npm-архив `tfc-cli-<версия>.tgz` для потребителей. Композиция tfc-plans ставит
@@ -339,13 +338,13 @@ tfc publish --note "обновил Create до 6.0.4"                # зали�
 - Если сборку на сервере меняли с другого устройства (например, конфиг с ноутбука), `publish` не затрёт это молча:
   покажет файлы и попросит сначала забрать их (`tfc pull config`) или залить поверх (`--force`).
 - `tfc build` собирает данные сайта из папки игры локально в `./tfc-out` (как `npm run pack`, без записи
-  в Firestore), чтобы посмотреть до заливки. Работает только из папки проекта, в одном файле её нет.
+  в Firestore), чтобы посмотреть до заливки. Нужен отдельно установленный `@tfc/scripts`; в одном файле её нет.
 
 ### Иконки аддонов
 
 `tfc render <папка аддона> <id…> --out <папка>` рисует иконки из исходных ресурсов аддона. Команда работает из
 любой папки: аддон может лежать отдельно от сайта. Общий генератор живёт в отдельном репозитории
-`tfc-scripts`: склонируйте его и задайте переменную `TFC_SCRIPTS_DIR` — полный путь к его папке (в ней
+`tfc-scripts`: установите закреплённый выпуск и задайте переменную `TFC_SCRIPTS_DIR` — полный путь к корню пакета (в нём
 `mcp/render.mjs`). Сам генератор в файл программы для игроков не входит.
 
 ```bash

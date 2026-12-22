@@ -4,13 +4,12 @@
  *
  *   1. синтаксис (node --check) — tfc.mjs, lib/*.mjs, scripts/*.mjs;
  *   2. формат (prettier --check) — программа, скрипты, манифест и конфиг форматирования;
- *   3. пины зависимостей (npm run deps -- --verify) — кеш и вендор сверены с dep-pins.json;
+ *   3. пины зависимостей (npm run deps -- --verify) — установка сверена с package-lock.json;
  *   4. контрольная сборка текущей платформы (npm run build без выкладки) — allowlist дистрибутива;
  *   5. смоук собранного файла: `node tfc.mjs version` печатает версию;
  *   6. npm pack --dry-run — манифест npm-пакета валиден, состав разумный.
  *
- * Шаг 4 запускает полный deps без --verify перед сборкой: npm ci стирает node_modules вместе со ссылками
- * на вендор, а сборке они нужны (см. scripts/deps.mjs).
+ * npm ci устанавливает пакеты напрямую с проверкой integrity (см. scripts/deps.mjs).
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -69,7 +68,6 @@ step('prettier --check', () => {
       'tfc.mjs',
       ...list('lib', '.mjs'),
       ...list('scripts', '.mjs'),
-      'scripts/dep-pins.json',
       '.prettierrc',
       'package.json',
       'README.md',
@@ -78,15 +76,12 @@ step('prettier --check', () => {
   );
 });
 
-// 3. Пины: кеш и вендор соответствуют dep-pins.json (без сети и ссылок)
+// 3. Пины: установка соответствует package-lock.json (без сети и ссылок)
 step('deps --verify', () => run(process.execPath, ['scripts/deps.mjs', '--verify'], { stdio: 'pipe' }));
 
-// 4. Контрольная сборка текущей платформы во временную папку .cache (нужны ссылки на вендор)
+// 4. Контрольная сборка текущей платформы во временную папку .cache
 step(`сборка ${currentTarget ?? '—'}`, () => {
   if (!currentTarget) throw new Error('платформа без сборочной цели — контрольная сборка пропущена');
-  // npm ci стирает ссылку на вендор вместе с node_modules — восстановим её перед сборкой (идемпотентно)
-  if (!fs.existsSync(path.join(ROOT, 'node_modules', '@tfc', 'pack-server')))
-    run(process.execPath, ['scripts/deps.mjs'], { stdio: 'pipe' });
   const out = path.join(ROOT, '.cache', 'check-dist');
   fs.rmSync(out, { recursive: true, force: true });
   run(process.execPath, ['scripts/tfc-dist.mjs', '--only', currentTarget, '--out', out], { stdio: 'pipe' });

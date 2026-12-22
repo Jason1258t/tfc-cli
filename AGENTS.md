@@ -8,8 +8,8 @@ This repository is self-contained: build, checks and packaging run from a plain 
 ## Setup and commands
 
 ```bash
-npm ci            # @tfc/core (GitHub Release archive), inspector, fflate and dev tooling; @tfc/pack-server is an optional peer
-npm run deps      # vendor pinned @tfc/pack-server into .cache/ + symlink into node_modules (network only on first run)
+npm ci            # @tfc/core and @tfc/pack-server (GitHub Release archives), inspector, fflate and dev tooling
+npm run deps      # verify installed pinned packages and exports
 npm run build     # deps + dist: esbuild bundle + Node SEA binaries + tfc.tgz into dist-tfc/
 npm run check     # syntax, prettier, pin verification, control build, smoke, npm pack --dry-run
 npm run bump -- patch|minor|major   # release version in package.json (no git tag)
@@ -22,12 +22,12 @@ Never commit `node_modules/`, `.cache/` or `dist-tfc/`.
 
 - `@tfc/core/<module>` — common formats and pure functions from the GitHub Release tarball pinned in `package.json`
   and `package-lock.json` (same release archive the site composition uses).
-- `@tfc/pack-server/<module>` — optional peerDependency in the composition; standalone it is vendored from the pinned
-  source archive (`scripts/dep-pins.json`). Never `../server/…` or `../scripts/…`.
+- `@tfc/pack-server/<module>` — direct dependency on the same immutable GitHub Release archive installed in the
+  composition. Never `../server/…` or `../scripts/…`.
 - `@jason1258t/mc-instance-inspector/<module>` — instance detection and jar mod ids from npm (declared in
   `package.json`).
 - `tfc build` loads `@tfc/scripts/pack` by a path in a variable on purpose: builders must not get into the players'
-  file. `tfc render` loads `@tfc/scripts/mcp/render` from `TFC_SCRIPTS_DIR` (a separate `tfc-scripts` checkout).
+  file. `tfc render` loads `@tfc/scripts/mcp/render` from `TFC_SCRIPTS_DIR` (the root of the separately installed `@tfc/scripts` package).
 - Config and agent key — `lib/config.mjs` (`~/.config/tfc/config.json`, `%APPDATA%\tfc\config.json`); scripts take it
   as `@tfc/cli/config`.
 - Output and messages are Russian; the app runs on Windows, macOS and Linux — paths via `node:path`, no shell.
@@ -42,19 +42,16 @@ site and never write `public/`.
 ## Distribution allowlist
 
 `scripts/tfc-dist.mjs` bundles `tfc.mjs` and enforces an allowlist on esbuild's metafile: the program itself
-(`tfc.mjs`, `lib/`), the @tfc/core modules it imports, the vendored `@tfc/pack-server` modules, the inspector
+(`tfc.mjs`, `lib/`), the @tfc/core modules it imports, the installed `@tfc/pack-server` modules, the inspector
 modules, their shared deps (`@jason1258t/mc-structure-tools`, the `mc-resources` ZIP-reader) and `fflate`. Anything
 else (site scripts, other packages) fails the build. A new import from core or pack-server — extend the allowlist
 deliberately.
 
 ## Dependency pins
 
-`@tfc/core` is a GitHub Release tarball (`https://github.com/Jason1258t/tfc-core/releases/download/v0.1.0/…`),
-installed by npm with its integrity recorded in `package-lock.json`; do not put it in `scripts/dep-pins.json`.
-`@tfc/pack-server` is not on npm: `scripts/dep-pins.json` is the single source of its pin (repo, commit sha,
-sha256), and `npm run deps` downloads, verifies and vendors it into `.cache/vendor/@tfc/pack-server`. Updating a
-pin = an explicit commit; `npm ci` wipes the `node_modules` symlink — `npm run deps` (or `check`/`build`, which run
-it) recreates it.
+`@tfc/core` and `@tfc/pack-server` are immutable GitHub Release tarballs installed by npm. URLs are pinned in
+`package.json`; npm records and verifies their integrity via `package-lock.json`. `npm run deps` verifies
+installed versions, paths and required exports; it never creates symlinks or downloads a second archive.
 
 ## Release and consumers
 
